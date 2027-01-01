@@ -1,2 +1,0 @@
-# kohyar-family.deymah
-sandogh
