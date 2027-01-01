@@ -447,6 +447,24 @@
         <div id="ann-active-list" class="space-y-1.5 pt-1"></div>
       </div>
 
+            <!-- Supabase Sync Card -->
+      <div id="settings-card-supabase" class="card p-4 space-y-2.5 border border-sky-200 bg-sky-50/40">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-sky-950">☁️ اتصال به دیتابیس Supabase</h3>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-200 text-sky-950">DB Sync</span>
+        </div>
+        <p class="text-[11px] text-slate-600 leading-5">
+          آدرس پروژه تنظیم شده است. برای ذخیره اعضا و فیش‌ها در Supabase، کلید <b>anon / publishable key</b> را وارد کنید.
+        </p>
+        <input id="sb-url-input" type="text" value="https://nnnmnpcdoshcdoxxgjlx.supabase.co" class="w-full px-3 py-2 rounded-xl border border-sky-200 bg-white text-[11px] font-bold text-left" dir="ltr">
+        <input id="sb-key-input" type="password" value="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5ubm1ucGNkb3NoY2RveHhnamx4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg3MDI4NjYsImV4cCI6MjExNDI3ODg2Nn0.Dkiq4bT8D81wQdsa9hRHZGc1xB5y_77EB07IuWYfvi4" placeholder="eyJhbGciOi... یا sb_publishable_..." class="w-full px-3 py-2 rounded-xl border border-sky-200 bg-white text-[11px] font-bold text-left" dir="ltr">
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="saveAndTestSupabase()" class="py-2 rounded-xl bg-sky-700 text-white text-xs font-extrabold">💾 ذخیره و همگام‌سازی</button>
+          <button type="button" onclick="pullFromSupabase()" class="py-2 rounded-xl bg-white text-sky-900 border border-sky-300 text-xs font-extrabold">🔄 دریافت از ابری</button>
+        </div>
+        <p id="sb-status-msg" class="hidden text-[11px] font-bold text-center"></p>
+      </div>
+
       <!-- Excel Sync Card (Board / CEO) -->
       <div id="settings-card-excel" class="card p-4 space-y-3 border border-emerald-200 bg-emerald-50/40">
         <div class="flex items-center justify-between">
@@ -1642,6 +1660,7 @@
         initDefaultReceiptDate();
         saveState();
         renderReceipts();
+        pushReceiptToSupabase(STATE.receipts[0]).catch(() => {});
       };
 
       if (fileInput && fileInput.files && fileInput.files[0]) {
@@ -1724,6 +1743,7 @@
         saveState();
         closeEditReceiptModal();
         renderReceipts();
+        if (STATE.receipts[editingReceiptIdx]) updateReceiptInSupabase(STATE.receipts[editingReceiptIdx]).catch(() => {});
       };
 
       if (fileInput && fileInput.files && fileInput.files[0]) {
@@ -1863,7 +1883,7 @@
       arr[idx].status = '✓✓ دیده‌شد / تأیید شد';
       arr[idx].reason = '';
       saveState();
-      type === 'receipt' ? renderReceipts() : renderDocuments();
+      type === 'receipt' ? (renderReceipts(), updateReceiptInSupabase(arr[idx]).catch(() => {})) : renderDocuments();
     }
 
     function openRejectModal(type, idx) {
@@ -1889,6 +1909,7 @@
       closeRejectModal();
       renderReceipts();
       renderDocuments();
+      if (pendingReject.type === 'receipt' && arr[pendingReject.idx]) updateReceiptInSupabase(arr[pendingReject.idx]).catch(() => {});
     }
 
     // ==================== FEASIBILITY CALCULATOR ====================
@@ -2531,6 +2552,7 @@
       renderAll();
       renderSettingsMembers();
       renderLoginMembers();
+      syncMembersToSupabase(false).catch(() => {});
     }
 
     function deleteMember(idx) {
@@ -2610,9 +2632,215 @@
       location.reload();
     }
 
+    
+    // ==================== SUPABASE SYNC ====================
+    const SUPABASE_CONFIG = {
+      url: "https://nnnmnpcdoshcdoxxgjlx.supabase.co",
+      anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5ubm1ucGNkb3NoY2RveHhnamx4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg3MDI4NjYsImV4cCI6MjExNDI3ODg2Nn0.Dkiq4bT8D81wQdsa9hRHZGc1xB5y_77EB07IuWYfvi4"
+    };
+
+    function getSupabaseConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('kouhyar_supabase_cfg_v1') || 'null');
+        return {
+          url: (saved && saved.url) || SUPABASE_CONFIG.url,
+          anonKey: (saved && saved.anonKey) || SUPABASE_CONFIG.anonKey
+        };
+      } catch (e) {
+        return SUPABASE_CONFIG;
+      }
+    }
+
+    function saveSupabaseConfig(url, anonKey) {
+      localStorage.setItem('kouhyar_supabase_cfg_v1', JSON.stringify({
+        url: (url || '').trim().replace(/\/+$/, ''),
+        anonKey: (anonKey || '').trim()
+      }));
+    }
+
+    async function sbRequest(table, { method = 'GET', query = '', body = null, prefer = '' } = {}) {
+      const cfg = getSupabaseConfig();
+      if (!cfg.url || !cfg.anonKey) {
+        return { ok: false, skipped: true, error: 'ANON_KEY_MISSING' };
+      }
+      const headers = {
+        'apikey': cfg.anonKey,
+        'Authorization': `Bearer ${cfg.anonKey}`,
+        'Content-Type': 'application/json'
+      };
+      if (prefer) headers['Prefer'] = prefer;
+      const res = await fetch(`${cfg.url}/rest/v1/${table}${query}`, {
+        method,
+        headers,
+        body: body ? JSON.stringify(body) : null
+      });
+      const text = await res.text();
+      let data = null;
+      try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+      if (!res.ok) {
+        return { ok: false, status: res.status, error: (data && data.message) || text || res.statusText };
+      }
+      return { ok: true, data };
+    }
+
+    function showSupabaseStatus(msg, isErr = false) {
+      const el = document.getElementById('sb-status-msg');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = `text-[11px] font-bold text-center ${isErr ? 'text-rose-700' : 'text-emerald-800'}`;
+      el.classList.remove('hidden');
+    }
+
+    async function saveAndTestSupabase() {
+      const urlInp = document.getElementById('sb-url-input');
+      const keyInp = document.getElementById('sb-key-input');
+      const url = (urlInp && urlInp.value.trim()) || SUPABASE_URL;
+      const key = (keyInp && keyInp.value.trim()) || '';
+      if (!key) {
+        showSupabaseStatus('⚠️ لطفاً Anon Key (Publishable Key) را از داشبورد Supabase وارد کنید.', true);
+        return;
+      }
+      saveSupabaseConfig(url, key);
+      showSupabaseStatus('⏳ در حال بررسی اتصال و همگام‌سازی اعضا...');
+      const test = await sbRequest('members', { query: '?select=id,name,shares,score&limit=5' });
+      if (!test.ok) {
+        showSupabaseStatus(`⚠️ خطای اتصال به Supabase: ${test.error}`, true);
+        return;
+      }
+      await syncMembersToSupabase(false);
+      await pullFromSupabase();
+      showSupabaseStatus('✅ اتصال به Supabase برقرار شد و اعضا/فیش‌ها همگام شدند.');
+    }
+
+    async function syncMembersToSupabase(seedIfEmptyOnly = false) {
+      const cfg = getSupabaseConfig();
+      if (!cfg.url || !cfg.anonKey) return;
+      if (seedIfEmptyOnly) {
+        const existing = await sbRequest('members', { query: '?select=id&limit=1' });
+        if (existing.ok && Array.isArray(existing.data) && existing.data.length > 0) return;
+      }
+      const payload = STATE.members.map(m => ({
+        name: m.name,
+        shares: Number(m.shares || 3),
+        score: Number(m.score || 100),
+        pass: String(m.pass || '1234')
+      }));
+      await sbRequest('members', {
+        method: 'POST',
+        query: '?on_conflict=name',
+        prefer: 'resolution=merge-duplicates,return=minimal',
+        body: payload
+      });
+    }
+
+    async function pushReceiptToSupabase(rec) {
+      const cfg = getSupabaseConfig();
+      if (!cfg.url || !cfg.anonKey) return;
+      const mInfo = getMonthLabel(Number(rec.monthIndex || STATE.selectedMonth || 1));
+      const payload = {
+        tracking_code: rec.code,
+        member_name: rec.sender,
+        registered_by: rec.registeredBy || rec.sender,
+        fund_month: Number(rec.monthIndex || STATE.selectedMonth || 1),
+        month_title: mInfo.text,
+        payment_type: rec.type || 'حق عضویت',
+        amount: Number(rec.amount || 0),
+        pay_day: Number(rec.day || 5),
+        pay_date_jalali: rec.jalaliDate || rec.date || mInfo.text,
+        score: Number(rec.score || 100),
+        status: rec.status || '✓✓ تحویل داده شد',
+        reject_reason: rec.reason || '',
+        receipt_image_data: rec.imageData || '',
+        receipt_image_name: rec.imageName || ''
+      };
+      const res = await sbRequest('receipts', {
+        method: 'POST',
+        prefer: 'return=representation',
+        body: payload
+      });
+      if (res.ok && Array.isArray(res.data) && res.data[0]) {
+        rec._sbId = res.data[0].id;
+        saveState();
+      } else if (!res.ok) {
+        console.warn('Supabase receipt insert error:', res.error);
+        showSupabaseStatus(`⚠️ فیش محلی ثبت شد اما در Supabase خطا داد: ${res.error}`, true);
+      }
+    }
+
+    async function updateReceiptInSupabase(rec) {
+      if (!rec || !rec._sbId) return;
+      await sbRequest('receipts', {
+        method: 'PATCH',
+        query: `?id=eq.${rec._sbId}`,
+        prefer: 'return=minimal',
+        body: {
+          amount: Number(rec.amount || 0),
+          pay_day: Number(rec.day || 5),
+          pay_date_jalali: rec.jalaliDate || rec.date || '',
+          score: Number(rec.score || 100),
+          status: rec.status || '',
+          reject_reason: rec.reason || '',
+          receipt_image_data: rec.imageData || '',
+          receipt_image_name: rec.imageName || ''
+        }
+      });
+    }
+
+    async function pullFromSupabase() {
+      const cfg = getSupabaseConfig();
+      if (!cfg.url || !cfg.anonKey) return;
+      const mRes = await sbRequest('members', { query: '?select=id,name,shares,score,pass&order=id.asc' });
+      if (mRes.ok && Array.isArray(mRes.data) && mRes.data.length > 0) {
+        STATE.members = mRes.data.map(r => ({
+          id: r.id,
+          name: r.name,
+          shares: Number(r.shares || 3),
+          score: Number(r.score || 100),
+          pass: String(r.pass || '1234')
+        }));
+      } else if (mRes.ok && Array.isArray(mRes.data) && mRes.data.length === 0) {
+        await syncMembersToSupabase(false);
+      }
+
+      const rRes = await sbRequest('receipts', { query: '?select=*&order=id.desc' });
+      if (rRes.ok && Array.isArray(rRes.data)) {
+        STATE.receipts = rRes.data.map(r => ({
+          _sbId: r.id,
+          code: r.tracking_code,
+          amount: Number(r.amount || 0),
+          day: Number(r.pay_day || 5),
+          jalaliDate: r.pay_date_jalali || '',
+          score: Number(r.score || 100),
+          type: r.payment_type || 'حق عضویت',
+          sender: r.member_name,
+          registeredBy: r.registered_by || r.member_name,
+          monthIndex: Number(r.fund_month || 1),
+          date: r.pay_date_jalali || r.month_title || '',
+          status: r.status || '✓✓ تحویل داده شد',
+          reason: r.reject_reason || '',
+          imageData: r.receipt_image_data || '',
+          imageName: r.receipt_image_name || ''
+        }));
+      }
+      saveState();
+      renderLoginMembers();
+      renderSettingsMembers();
+      if (STATE.currentUser) renderAll();
+    }
+
+    function initSupabaseInputs() {
+      const cfg = getSupabaseConfig();
+      const u = document.getElementById('sb-url-input');
+      const k = document.getElementById('sb-key-input');
+      if (u) u.value = cfg.url || SUPABASE_URL;
+      if (k) k.value = cfg.anonKey || '';
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       loadState();
       renderLoginMembers();
+      initSupabaseInputs();
+      pullFromSupabase().catch(() => {});
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
