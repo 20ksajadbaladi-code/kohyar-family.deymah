@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>صندوق قرض‌الحسنه خانوادگی کوهیار</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#102A28">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif; box-sizing: border-box; }
+    body { background: #F1F5F4; color: #102A28; margin: 0; padding-bottom: 92px; }
+    .card { background: #FFFFFF; border-radius: 1.25rem; border: 1px solid #E2ECEA; box-shadow: 0 2px 10px rgba(16, 42, 40, 0.04); }
+    .btn-primary { background: #C8F169; color: #102A28; font-weight: 800; border-radius: 0.9rem; transition: transform 0.15s; }
+    .btn-primary:active { transform: scale(0.97); }
+    .nav-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 2px; border-radius: 12px; font-size: 9px; font-weight: 700; color: #64748B; transition: all 0.2s; }
+    .nav-btn.active { background: #E9F9C4; color: #102A28; }
+    .hidden { display: none !important; }
+    input[type="range"] { accent-color: #102A28; }
+  </style>
+</head>
+<body class="max-w-md mx-auto min-h-screen px-3 pt-3">
+
+  <!-- LOGIN VIEW -->
+  <section id="view-login" class="space-y-4 pt-4">
+    <div class="card p-5 space-y-4">
+      <div class="text-center space-y-1">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-[#102A28] text-[#C8F169] flex items-center justify-center text-2xl shadow-md">🏔️</div>
+        <h1 class="text-lg font-black text-[#102A28]">صندوق قرض‌الحسنه کوهیار</h1>
+        <p class="text-[11px] text-slate-500">ترازنامه ۲۰ ساله • اساسنامه ۳۸ بندی</p>
+      </div>
+
+      <!-- LOGIN ROLE TABS -->
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+        <button type="button" id="login-tab-member" onclick="switchLoginTab('member')" class="py-2 rounded-lg text-xs font-extrabold transition-all bg-[#102A28] text-[#C8F169] shadow-sm">
+          👥 ورود اعضا
+        </button>
+        <button type="button" id="login-tab-board" onclick="switchLoginTab('board')" class="py-2 rounded-lg text-xs font-extrabold transition-all text-slate-600">
+          🏛️ ورود هیئت مدیره
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">نام کاربری</label>
+          <input id="login-user" type="text" placeholder="نام خود را از لیست زیر انتخاب کنید" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#102A28]">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">رمز عبور</label>
+          <input id="login-pass" type="password" placeholder="رمز پیش‌فرض: 1234 یا ۱۲۳۴" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#102A28]" value="1234">
+        </div>
+        <button type="button" onclick="handleLogin()" class="w-full py-3 btn-primary text-sm shadow-sm">
+          ورود به حساب
+        </button>
+        <p id="login-error" class="hidden text-center text-xs font-bold text-rose-600"></p>
+      </div>
+    </div>
+
+    <!-- MEMBERS LIST PANEL -->
+    <div id="login-panel-members" class="card p-4 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-extrabold text-[#102A28]">فهرست کامل اعضای صندوق</h2>
+        <span id="login-members-count" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-800">۲۳ عضو</span>
+      </div>
+      <div id="login-members-list" class="space-y-1.5 max-h-60 overflow-y-auto pr-1"></div>
+    </div>
+
+    <!-- BOARD MEMBERS PANEL -->
+    <div id="login-panel-board" class="hidden card p-4 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-extrabold text-[#102A28]">انتخاب سمت هیئت مدیره</h2>
+        <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">۳ سمت</span>
+      </div>
+      <div class="space-y-2">
+        <button type="button" onclick="selectBoardRole('ceo')" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-[#E9F9C4] border border-slate-200 hover:border-[#C8F169] text-xs font-extrabold transition-colors text-right cursor-pointer">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-[#102A28] text-[#C8F169] flex items-center justify-center text-sm">👔</span>
+            <span>مدیرعامل</span>
+          </div>
+          <span class="text-[10px] text-slate-500 font-bold">ceo</span>
+        </button>
+        <button type="button" onclick="selectBoardRole('accountant')" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-[#E9F9C4] border border-slate-200 hover:border-[#C8F169] text-xs font-extrabold transition-colors text-right cursor-pointer">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-[#102A28] text-[#C8F169] flex items-center justify-center text-sm">🧮</span>
+            <span>حسابدار</span>
+          </div>
+          <span class="text-[10px] text-slate-500 font-bold">accountant</span>
+        </button>
+        <button type="button" onclick="selectBoardRole('board')" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-[#E9F9C4] border border-slate-200 hover:border-[#C8F169] text-xs font-extrabold transition-colors text-right cursor-pointer">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-[#102A28] text-[#C8F169] flex items-center justify-center text-sm">🏛️</span>
+            <span>عضو اصلی هیئت مدیره</span>
+          </div>
+          <span class="text-[10px] text-slate-500 font-bold">board</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN APP VIEW -->
+  <div id="view-app" class="hidden space-y-4">
+    <header class="bg-[#102A28] text-white rounded-3xl p-4 shadow-lg space-y-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-full bg-[#1C3F3C] border-2 border-[#C8F169] flex items-center justify-center text-lg">🏔️</div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="hdr-user-name" class="text-sm font-extrabold">مدیرعامل</span>
+              <span id="hdr-user-role" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#C8F169] text-[#102A28]">مدیرعامل</span>
+            </div>
+            <div class="text-[10px] text-emerald-200/80">صندوق خانوادگی کوهیار • ترازنامه ۲۰ ساله</div>
+          </div>
+        </div>
+        <button type="button" onclick="logout()" title="خروج" class="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-200 text-xs font-bold hover:bg-rose-500/30">
+          خروج
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between bg-[#173835] rounded-2xl p-2 gap-2">
+        <button type="button" onclick="changeMonth(-1)" class="px-3 py-1.5 rounded-xl bg-[#C8F169] text-[#102A28] text-xs font-extrabold">ماه قبل</button>
+        <div class="text-center flex-1">
+          <div id="hdr-month-label" class="text-xs font-extrabold">دی ۱۴۰۵</div>
+          <select id="hdr-month-select" onchange="selectMonth(this.value)" class="mt-0.5 bg-transparent text-[10px] text-emerald-200/90 font-bold text-center focus:outline-none cursor-pointer"></select>
+        </div>
+        <button type="button" onclick="changeMonth(1)" class="px-3 py-1.5 rounded-xl bg-[#C8F169] text-[#102A28] text-xs font-extrabold">ماه بعد</button>
+      </div>
+    </header>
+
+    <!-- TAB: DASHBOARD -->
+    <section id="tab-dashboard" class="space-y-4">
+      <div id="dashboard-announcement-card" class="hidden card p-4 border-r-4 border-amber-500 shadow-md" style="background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center text-lg shrink-0 shadow-sm">📢</div>
+          <div class="flex-1 min-w-0 space-y-1">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h3 class="text-xs font-extrabold text-amber-900">اطلاعیه و پیام مهم هیئت مدیره</h3>
+              <span id="announcement-scope-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-950"></span>
+            </div>
+            <p id="announcement-text" class="text-xs text-amber-950 leading-6 font-bold whitespace-pre-line"></p>
+            <div id="announcement-meta" class="text-[10px] text-amber-800/80 pt-0.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="card p-3.5 space-y-1">
+          <div class="text-[10px] font-bold text-slate-500">تعداد سهام کل</div>
+          <div id="kpi-total-shares" class="text-base font-black text-[#102A28]">۱۱۱ سهم</div>
+        </div>
+        <div class="card p-3.5 space-y-1">
+          <div class="text-[10px] font-bold text-slate-500">اعضای فعال</div>
+          <div id="kpi-members-count" class="text-base font-black text-[#102A28]">۲۳ عضو فعال</div>
+        </div>
+        <div class="card p-3.5 space-y-1">
+          <div class="text-[10px] font-bold text-slate-500">سقف وام ماهانه</div>
+          <div class="text-base font-black text-emerald-700">۸ سهم / ماه</div>
+        </div>
+        <div class="card p-3.5 space-y-1">
+          <div class="text-[10px] font-bold text-slate-500">حق عضویت پایه (۱۴۰۵)</div>
+          <div id="kpi-monthly-fee" class="text-base font-black text-indigo-700">۲۵۰٬۰۰۰ تومان</div>
+        </div>
+      </div>
+
+      <div id="member-credit-card" class="card p-4 space-y-3 hidden">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-extrabold text-[#102A28]">نوبت دریافت وام و وضعیت خوش‌حسابی من</h3>
+          <span id="member-credit-score-badge" class="text-xs font-black px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">امتیاز: ۱۰۰</span>
+        </div>
+        <div id="member-loan-turn-box" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700"></div>
+        <button type="button" onclick="toggleEligibilityExplain()" id="member-eligibility-btn" class="w-full py-2 px-3 rounded-xl text-xs font-extrabold text-right flex items-center justify-between border"></button>
+        <p id="member-eligibility-explain" class="hidden text-[11px] leading-6 text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-200"></p>
+      </div>
+
+      <div class="card p-4 space-y-2">
+        <h3 class="text-xs font-extrabold text-[#102A28]">جدول امتیازدهی خوش‌حسابی (بند ۱۴ و ۳۵ اساسنامه)</h3>
+        <div class="grid grid-cols-3 gap-1.5 text-[10px] text-center">
+          <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200 font-bold text-emerald-900">روز ۱ تا ۴<br><span class="text-xs font-black">۱۰۲</span></div>
+          <div class="p-2 rounded-xl bg-lime-50 border border-lime-200 font-bold text-lime-900">روز ۵ تا ۱۰<br><span class="text-xs font-black">۱۰۰</span></div>
+          <div class="p-2 rounded-xl bg-amber-50 border border-amber-200 font-bold text-amber-900">روز ۱۱ تا ۳۱<br><span class="text-[10px] font-black">کاهش ۵ تا ۵ تا به ۰</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: RECEIPTS -->
+    <section id="tab-receipts" class="hidden space-y-4">
+      <div class="card p-4 space-y-3">
+        <h3 class="text-sm font-extrabold text-[#102A28]">ثبت فیش واریزی</h3>
+        <div id="rec-member-wrap" class="hidden">
+          <label class="block text-xs font-bold text-slate-600 mb-1">انتخاب عضو (ثبت دستی فیش برای عضو)</label>
+          <select id="rec-member-select" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#102A28]"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">نوع واریزی</label>
+          <select id="rec-type" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#102A28]">
+            <option value="حق عضویت">حق عضویت</option>
+            <option value="قسط وام">قسط وام</option>
+            <option value="حق عضویت + قسط وام">حق عضویت + قسط وام</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">کد پیگیری (خودکار)</label>
+          <div class="flex gap-2">
+            <input id="rec-code" type="text" readonly class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 text-xs font-extrabold text-[#102A28]">
+            <button type="button" onclick="generateTrackingCode()" class="px-3 py-2 rounded-xl bg-slate-200 text-xs font-bold">کد جدید</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">مبلغ واریزی (تومان)</label>
+            <input id="rec-amount" type="number" placeholder="مثلاً 1000000" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">تاریخ پرداخت</label>
+            <input id="rec-jalali-date" type="text" readonly onclick="openJalaliPicker('rec')" placeholder="انتخاب تاریخ" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold cursor-pointer text-center">
+            <input id="rec-day" type="hidden" value="5">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">ضمیمه عکس فیش واریزی (اختیاری)</label>
+          <input id="rec-image" type="file" accept="image/*" class="w-full text-xs">
+        </div>
+        <button type="button" onclick="submitReceipt()" class="w-full py-2.5 btn-primary text-xs">ثبت فیش و ارسال به حسابدار</button>
+      </div>
+      <div id="receipts-list" class="space-y-2"></div>
+    </section>
+
+    <!-- TAB: LOTTERY -->
+    <section id="tab-lottery" class="hidden space-y-4">
+      <div class="card p-4 space-y-3 border border-emerald-200 bg-emerald-50/40">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-[#102A28]">🎁 قرعه‌کشی وزن‌دار وام (ویژه مدیرعامل)</h3>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-950">سقف ۸ سهم/ماه</span>
+        </div>
+        <p class="text-[11px] text-slate-600 leading-5">
+          احتمال قرار گرفتن در اولویت‌های اول متناسب با <b>امتیاز خوش‌حسابی</b> عضو محاسبه می‌شود. پرداخت از <b>فروردین ۱۴۰۸</b> با سقف ثابت <b>۸ سهم در ماه</b> انجام می‌گردد.
+        </p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="runLottery()" class="py-2.5 btn-primary text-xs col-span-2">🎲 اجرای قرعه‌کشی وزن‌دار</button>
+          <button type="button" onclick="runLottery()" class="py-2 rounded-xl bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold">🔁 انجام دوباره</button>
+          <button type="button" onclick="clearLottery()" class="py-2 rounded-xl bg-rose-100 text-rose-800 border border-rose-300 text-xs font-extrabold">🗑️ حذف قرعه‌کشی فعلی</button>
+          <button type="button" onclick="downloadLotteryImage()" class="py-2.5 rounded-xl bg-[#102A28] text-white text-xs font-extrabold col-span-2">🖼️ ذخیره اسامی برندگان به صورت عکس (PNG)</button>
+        </div>
+      </div>
+      <div id="lottery-results-list" class="space-y-2"></div>
+    </section>
+
+    <!-- TAB: DOCUMENTS -->
+    <section id="tab-documents" class="hidden space-y-4">
+      <div id="bylaws-pdf-card" class="card p-4 space-y-3 border border-indigo-200 bg-indigo-50/30">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-extrabold text-indigo-950">📜 اساسنامه صندوق (نسخه PDF)</h3>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900">اساسنامه رسمی</span>
+        </div>
+        <div id="bylaws-pdf-display" class="p-3 rounded-xl bg-white border border-indigo-100 text-xs"></div>
+        <div id="bylaws-board-controls" class="hidden space-y-2 pt-1 border-t border-indigo-100">
+          <div class="text-[11px] font-bold text-indigo-900">مدیریت فایل اساسنامه (ویژه هیئت مدیره):</div>
+          <input id="bylaws-title-input" type="text" placeholder="عنوان فایل" class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs font-bold">
+          <input id="bylaws-file-input" type="file" accept=".pdf,application/pdf" class="w-full text-xs bg-white p-2 rounded-xl border border-indigo-200">
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="saveBylawsPdf()" class="py-2 rounded-xl bg-[#102A28] text-[#C8F169] text-xs font-extrabold">بارگذاری / جایگزینی PDF</button>
+            <button type="button" id="bylaws-delete-btn" onclick="deleteBylawsPdf()" class="py-2 rounded-xl bg-rose-100 text-rose-700 text-xs font-extrabold">حذف فایل</button>
+          </div>
+          <p id="bylaws-msg" class="hidden text-center text-[11px] font-bold text-emerald-700"></p>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-3">
+        <h3 class="text-sm font-extrabold text-[#102A28]">ارسال و دریافت مدارک</h3>
+        <div id="doc-target-wrap" class="hidden">
+          <label class="block text-xs font-bold text-slate-600 mb-1">گیرنده مدرک</label>
+          <select id="doc-target-select" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold"></select>
+        </div>
+        <input id="doc-title" type="text" placeholder="عنوان مدرک" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold">
+        <input id="doc-file" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,image/*" class="w-full text-xs">
+        <button type="button" onclick="submitDocument()" class="w-full py-2.5 btn-primary text-xs">ارسال مدرک</button>
+      </div>
+      <div id="documents-list" class="space-y-2"></div>
+    </section>
+
+    <!-- TAB: FEASIBILITY -->
+    <section id="tab-feasibility" class="hidden space-y-4">
+      <div id="feas-warning" class="hidden card p-3 bg-rose-50 border-r-4 border-rose-500 text-xs font-extrabold text-rose-800"></div>
+      <div class="card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-[#102A28]">📊 ماشین‌حساب امکان‌سنجی ۲۰ ساله</h3>
+          <button type="button" onclick="resetFeasibilityInputs()" class="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200">بازگشت به پیش‌فرض</button>
+        </div>
+        <div class="space-y-3 text-xs">
+          <div>
+            <div class="flex justify-between font-bold mb-1"><span>نرخ سود بانکی (٪ ماهانه)</span><span id="lbl-bankRate">۲٫۶٪</span></div>
+            <input id="inp-bankRate" type="range" min="0" max="5" step="0.1" value="2.6" oninput="updateFeasibility()" class="w-full">
+          </div>
+          <div>
+            <div class="flex justify-between font-bold mb-1"><span>کارمزد وام (٪)</span><span id="lbl-feeRate">۴٪</span></div>
+            <input id="inp-feeRate" type="range" min="0" max="20" step="0.5" value="4" oninput="updateFeasibility()" class="w-full">
+          </div>
+          <div>
+            <div class="flex justify-between font-bold mb-1"><span>اقساط سوخت‌شده (٪)</span><span id="lbl-defaultRate">۰٪</span></div>
+            <input id="inp-defaultRate" type="range" min="0" max="30" step="0.5" value="0" oninput="updateFeasibility()" class="w-full">
+          </div>
+          <div>
+            <div class="flex justify-between font-bold mb-1"><span>سقف سهم ماهانه</span><span id="lbl-maxShares">۸ سهم</span></div>
+            <input id="inp-maxShares" type="range" min="1" max="20" step="1" value="8" oninput="updateFeasibility()" class="w-full">
+          </div>
+        </div>
+      </div>
+      <div id="feas-kpis" class="grid grid-cols-2 gap-2.5"></div>
+      <div class="card p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <h4 class="text-xs font-extrabold text-[#102A28]">نمودار رشد دارایی در ۲۰ سال</h4>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">روند ترازنامه</span>
+        </div>
+        <div id="feas-chart" class="w-full h-52 bg-gradient-to-b from-emerald-50/40 to-white rounded-2xl border border-slate-200 p-2"></div>
+      </div>
+      <div class="card p-3 space-y-2 overflow-x-auto">
+        <h4 class="text-xs font-extrabold text-[#102A28]">خلاصه سال‌به‌سال (۱۴۰۵ تا ۱۴۲۵)</h4>
+        <table class="w-full text-[10px] text-center border-collapse">
+          <thead>
+            <tr class="bg-slate-100 font-extrabold">
+              <th class="p-1.5">سال</th>
+              <th class="p-1.5">سهم‌وام</th>
+              <th class="p-1.5">نقد پایان</th>
+              <th class="p-1.5">کل دارایی</th>
+              <th class="p-1.5">ارزش سهم</th>
+            </tr>
+          </thead>
+          <tbody id="feas-year-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB: SETTINGS -->
+    <section id="tab-settings" class="hidden space-y-4">
+      <div id="settings-card-permissions" class="card p-4 space-y-3 hidden border border-indigo-200 bg-indigo-50/40">
+        <h3 class="text-sm font-extrabold text-indigo-950">🔐 مدیریت سطح دسترسی‌ها (ویژه مدیرعامل)</h3>
+        <div id="permissions-matrix" class="space-y-2.5 text-[11px]"></div>
+      </div>
+      <div id="settings-card-announcements" class="card p-4 space-y-3 hidden border border-amber-200" style="background:#FFFBEB;">
+        <h3 class="text-sm font-extrabold text-amber-900">📢 تنظیم اطلاعیه و پیام مهم داشبورد</h3>
+        <select id="ann-target-select" class="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-xs font-bold"></select>
+        <textarea id="ann-message-input" rows="2" placeholder="متن اطلاعیه..." class="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-xs font-bold"></textarea>
+        <button type="button" onclick="saveAnnouncement()" class="w-full py-2 rounded-xl bg-amber-500 text-white text-xs font-extrabold">ثبت و نمایش در داشبورد</button>
+        <div id="ann-active-list" class="space-y-1.5 pt-1"></div>
+      </div>
+      <div id="settings-card-members" class="card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-[#102A28]">مدیریت اعضا</h3>
+          <span id="settings-members-count" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-violet-100 text-violet-900">0 عضو</span>
+        </div>
+        <div id="add-member-form" class="grid grid-cols-3 gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-200">
+          <input id="new-mem-name" type="text" placeholder="نام عضو" class="col-span-2 px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-bold bg-white">
+          <input id="new-mem-shares" type="number" min="1" max="20" value="4" class="px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-bold bg-white">
+          <input id="new-mem-score" type="number" min="0" max="102" value="100" class="px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-bold bg-white">
+          <input id="new-mem-pass" type="text" value="1234" class="px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-bold bg-white">
+          <button type="button" onclick="addMember()" class="py-1.5 rounded-lg bg-[#102A28] text-[#C8F169] text-xs font-extrabold">+ افزودن</button>
+        </div>
+        <div id="settings-members-list" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+      </div>
+      <div id="settings-card-reset" class="card p-4 space-y-2 hidden border border-rose-200 bg-rose-50/50">
+        <button type="button" onclick="resetAppData()" class="w-full py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold">پاک کردن داده‌های محلی و شروع مجدد</button>
+      </div>
+    </section>
+
+    <!-- TAB: TRANSPARENCY -->
+    <section id="tab-transparency" class="hidden space-y-4">
+      <div class="card p-4 space-y-3">
+        <h3 class="text-xs font-extrabold text-[#102A28]">📊 تراز شفافیت و وضعیت کل صندوق کوهیار</h3>
+        <div class="rounded-2xl bg-[#102A28] text-white p-4 space-y-2">
+          <div class="text-[11px] text-emerald-200/80">موجودی فعلی صندوق</div>
+          <div id="tr-current-balance" class="text-xl font-black text-[#C8F169]">۲۱٬۲۵۰٬۰۰۰ تومان</div>
+          <div class="text-[10px] text-emerald-200/80">مجموع واریزی‌های تأییدشده: <span id="tr-approved-receipts" class="font-bold text-white">۰ تومان</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOTTOM NAV -->
+    <nav class="fixed bottom-2.5 left-1/2 -translate-x-1/2 w-[calc(100%-16px)] max-w-[432px] bg-white/95 backdrop-blur border border-slate-200 rounded-2xl p-1 shadow-xl flex justify-around gap-0.5 z-50">
+      <button type="button" id="nav-dashboard" onclick="switchTab('dashboard')" class="nav-btn active flex-1"><span class="text-sm">🏠</span><span>داشبورد</span></button>
+      <button type="button" id="nav-transparency" onclick="switchTab('transparency')" class="nav-btn flex-1"><span class="text-sm">🔍</span><span>شفاف‌سازی</span></button>
+      <button type="button" id="nav-receipts" onclick="switchTab('receipts')" class="nav-btn flex-1"><span class="text-sm">🧾</span><span>ثبت فیش</span></button>
+      <button type="button" id="nav-lottery" onclick="switchTab('lottery')" class="nav-btn flex-1 hidden"><span class="text-sm">🎁</span><span>قرعه‌کشی</span></button>
+      <button type="button" id="nav-documents" onclick="switchTab('documents')" class="nav-btn flex-1"><span class="text-sm">📁</span><span>مدارک</span></button>
+      <button type="button" id="nav-feasibility" onclick="switchTab('feasibility')" class="nav-btn flex-1"><span class="text-sm">📊</span><span>امکان‌سنجی</span></button>
+      <button type="button" id="nav-settings" onclick="switchTab('settings')" class="nav-btn flex-1"><span class="text-sm">⚙️</span><span>تنظیمات</span></button>
+    </nav>
+  </div>
+
+  <!-- MODALS -->
+  <div id="jalali-picker-modal" class="hidden fixed inset-0 bg-black/40 z-[60] flex items-center justify-center p-4">
+    <div class="card p-4 w-full max-w-xs space-y-3">
+      <div class="flex items-center justify-between">
+        <h4 class="text-xs font-extrabold text-[#102A28]">📅 تقویم جلالی (شمسی)</h4>
+        <button type="button" onclick="closeJalaliPicker()" class="text-slate-400 text-sm font-bold">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <select id="jp-year" onchange="renderJalaliCalendarGrid()" class="px-2 py-1.5 rounded-xl border border-slate-200 bg-white font-bold"></select>
+        <select id="jp-month" onchange="renderJalaliCalendarGrid()" class="px-2 py-1.5 rounded-xl border border-slate-200 bg-white font-bold"></select>
+      </div>
+      <div id="jp-days-grid" class="grid grid-cols-7 gap-1 text-center text-xs"></div>
+      <button type="button" onclick="selectJalaliToday()" class="w-full py-2 rounded-xl bg-emerald-100 text-emerald-900 text-xs font-extrabold">امروز</button>
+    </div>
+  </div>
+
+  <script>
+    // تنظیمات Supabase (ایمن‌سازی‌شده تا در صورت نبود اینترنت/خطا صفحه سفید نشود)
+    const SUPABASE_URL = 'https://nnnmnpcdoshcdoxxgjlx.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5ubm1ucGNkb3NoY2RveHhnamx4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg3MDI4NjYsImV4cCI6MjExNDI3ODg2Nn0.Dkiq4bT8D81wQdsa9hRHZGc1xB5y_77EB07IuWYfvi4';
+    const supabaseClient = (window.supabase && typeof window.supabase.createClient === 'function')
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    const MONTH_NAMES = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+    const DEFAULT_MEMBERS = [
+      { id: 1, name: 'علی بلدی', shares: 3, score: 100, pass: '1234' },
+      { id: 2, name: 'سکینه بلدی', shares: 4, score: 100, pass: '1234' },
+      { id: 3, name: 'سپیده بلدی', shares: 4, score: 100, pass: '1234' },
+      { id: 4, name: 'سپهر بلدی', shares: 8, score: 100, pass: '1234' },
+      { id: 5, name: 'سجاد بلدی', shares: 8, score: 100, pass: '1234' },
+      { id: 6, name: 'ناهید امیر بختیاروند', shares: 4, score: 100, pass: '1234' },
+      { id: 7, name: 'رقیه بلدی', shares: 3, score: 100, pass: '1234' },
+      { id: 8, name: 'حیدر بلدی', shares: 8, score: 100, pass: '1234' },
+      { id: 9, name: 'نسرین بلدی', shares: 6, score: 100, pass: '1234' },
+      { id: 10, name: 'بنیامین بلدی', shares: 6, score: 100, pass: '1234' },
+      { id: 11, name: 'دانیال جعفری', shares: 8, score: 100, pass: '1234' },
+      { id: 12, name: 'حمیده بلدی', shares: 3, score: 100, pass: '1234' },
+      { id: 13, name: 'جهان بلدی', shares: 6, score: 100, pass: '1234' },
+      { id: 14, name: 'ایلماه بلدی', shares: 7, score: 100, pass: '1234' },
+      { id: 15, name: 'علیرضا بلدی', shares: 5, score: 100, pass: '1234' },
+      { id: 16, name: 'حوا بلدی', shares: 4, score: 100, pass: '1234' },
+      { id: 17, name: 'خدیجه بلدی', shares: 3, score: 100, pass: '1234' },
+      { id: 18, name: 'ابوالفضل بلدی', shares: 3, score: 100, pass: '1234' },
+      { id: 19, name: 'محدثه بلدی', shares: 3, score: 100, pass: '1234' },
+      { id: 20, name: 'سلمان بلدی', shares: 3, score: 100, pass: '1234' },
+      { id: 21, name: 'آسیه رحیمی', shares: 4, score: 100, pass: '1234' },
+      { id: 22, name: 'مهدی بلدی', shares: 3, score: 100, pass: '1234' },
+      { id: 23, name: 'محمد مهدی جعفری', shares: 7, score: 100, pass: '1234' }
+    ];
+
+    let STATE = {
+      selectedMonth: 1,
+      currentUser: null,
+      members: [...DEFAULT_MEMBERS],
+      receipts: [],
+      documents: [],
+      lotteryResults: [],
+      announcements: {
+        all: {
+          text: 'اعضای محترم صندوق کوهیار، لطفاً بخش «مدارک» و وضعیت «خوش‌حسابی» خود را در داشبورد بررسی فرمایید.',
+          sender: 'هیئت مدیره صندوق کوهیار',
+          date: 'دی ۱۴۰۵'
+        }
+      },
+      bylawsPdf: {
+        title: 'اساسنامه ۳۸ بندی صندوق قرض‌الحسنه کوهیار',
+        fileName: 'kouhyar-bylaws.pdf',
+        fileData: '',
+        updatedAt: 'دی ۱۴۰۵',
+        updatedBy: 'هیئت مدیره'
+      },
+      permissions: {
+        accountant: { feasibility: true, lottery: false, approve: true, manageMembers: true, announcements: true, excel: true },
+        board: { feasibility: true, lottery: false, approve: true, manageMembers: true, announcements: true, excel: true },
+        member: { feasibility: true, lottery: false, approve: false, manageMembers: false, announcements: false, excel: false }
+      },
+      boardPasswords: { ceo: '1234', accountant: '1234', board: '1234' }
+    };
+
+    let jalaliPickerTarget = null;
+
+    function normalizeDigits(str) {
+      return String(str || '').replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    }
+    function toFa(num) { return Number(num || 0).toLocaleString('fa-IR'); }
+    function fmtShortToman(val) {
+      const abs = Math.abs(val), sign = val < 0 ? '-' : '';
+      if (abs >= 1e9) return `${sign}${(abs / 1e9).toFixed(1).replace('.', '٫').replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[d])} میلیارد تومان`;
+      if (abs >= 1e6) return `${sign}${Math.round(abs / 1e6).toLocaleString('fa-IR')} میلیون تومان`;
+      return `${sign}${Math.round(abs).toLocaleString('fa-IR')} تومان`;
+    }
+    function getMonthLabel(m) {
+      const year = m <= 3 ? 1405 : 1406 + Math.floor((m - 4) / 12);
+      const name = MONTH_NAMES[(m + 8) % 12];
+      return { year, name, text: `${name} ${year}` };
+    }
+    function getMembershipFeeForYear(year) {
+      if (year <= 1405) return 250000;
+      let fee = 250000;
+      for (let y = 1406; y <= Math.min(year, 1418); y++) {
+        fee = Math.round(fee * (y <= 1409 ? 1.22 : (y <= 1414 ? 1.14 : 1.05)));
+      }
+      return fee;
+    }
+    function calcScoreForDay(day) {
+      const d = Math.max(1, Math.min(31, Number(day) || 10));
+      if (d <= 4) return 102;
+      if (d <= 10) return 100;
+      return Math.max(0, 100 - (d - 10) * 5);
+    }
+
+    function saveState() {
+      try { localStorage.setItem('kouhyar_state_v3', JSON.stringify(STATE)); } catch (e) {}
+    }
+    function loadState() {
+      try {
+        const raw = localStorage.getItem('kouhyar_state_v3');
+        if (raw) {
+          STATE = Object.assign(STATE, JSON.parse(raw));
+          if (!Array.isArray(STATE.members) || !STATE.members.length) STATE.members = [...DEFAULT_MEMBERS];
+        }
+      } catch (e) {}
+    }
+
+    async function loadFromSupabase() {
+      if (!supabaseClient) return;
+      try {
+        const [mRes, rRes, dRes, lRes, aRes, bRes] = await Promise.all([
+          supabaseClient.from('members').select('*').order('id'),
+          supabaseClient.from('receipts').select('*').order('id', { ascending: false }),
+          supabaseClient.from('documents').select('*').order('id', { ascending: false }),
+          supabaseClient.from('lottery_results').select('*').order('rank'),
+          supabaseClient.from('announcements').select('*'),
+          supabaseClient.from('bylaws_pdf').select('*').eq('id', 1).maybeSingle()
+        ]);
+        if (!mRes.error && Array.isArray(mRes.data) && mRes.data.length) {
+          STATE.members = mRes.data.map(m => ({ id: m.id, name: m.name, shares: m.shares ?? 3, score: m.score ?? 100, pass: m.pass || '1234' }));
+        }
+        if (!rRes.error && Array.isArray(rRes.data)) {
+          STATE.receipts = rRes.data.map(r => ({
+            id: r.id, code: r.tracking_code, sender: r.member_name, senderId: r.member_id,
+            registeredBy: r.registered_by, monthIndex: r.fund_month, type: r.payment_type,
+            amount: r.amount, day: r.pay_day, jalaliDate: r.pay_date_jalali,
+            date: r.month_title || r.pay_date_jalali, score: r.score, status: r.status,
+            reason: r.reject_reason || '', imageData: r.receipt_image_data || r.receipt_image_url || '',
+            imageName: r.receipt_image_name || ''
+          }));
+        }
+        if (!dRes.error && Array.isArray(dRes.data)) {
+          STATE.documents = dRes.data.map(d => ({
+            id: d.id, title: d.title, target: d.target || 'all', sender: d.sender,
+            date: d.doc_date || '', status: d.status, reason: d.reject_reason || '',
+            fileData: d.file_data || d.file_url || '', fileName: d.file_name || ''
+          }));
+        }
+        if (!lRes.error && Array.isArray(lRes.data) && lRes.data.length) {
+          STATE.lotteryResults = lRes.data.map(x => ({
+            rank: x.rank, name: x.member_name, shares: x.shares, score: x.score,
+            monthIndex: x.month_index, monthLabel: x.month_label
+          }));
+        }
+        if (!aRes.error && Array.isArray(aRes.data) && aRes.data.length) {
+          const annMap = {};
+          aRes.data.forEach(a => { annMap[a.target_key] = { text: a.message_text, sender: a.sender, date: a.ann_date }; });
+          STATE.announcements = annMap;
+        }
+        if (!bRes.error && bRes.data) {
+          STATE.bylawsPdf = {
+            title: bRes.data.title || '', fileName: bRes.data.file_name || '',
+            fileData: bRes.data.file_data || bRes.data.file_url || '',
+            updatedAt: bRes.data.updated_at_label || '', updatedBy: bRes.data.updated_by || ''
+          };
+        }
+        saveState();
+      } catch (err) {
+        console.warn('Supabase sync fallback:', err);
+      }
+    }
+
+    function isBoardUser() { return STATE.currentUser && ['ceo', 'accountant', 'board'].includes(STATE.currentUser.role); }
+    function hasPerm(permKey) {
+      if (!STATE.currentUser) return false;
+      if (STATE.currentUser.role === 'ceo') return true;
+      return !!(STATE.permissions && STATE.permissions[STATE.currentUser.role] && STATE.permissions[STATE.currentUser.role][permKey]);
+    }
+
+    function renderLoginMembers() {
+      const box = document.getElementById('login-members-list');
+      const count = document.getElementById('login-members-count');
+      if (count) count.textContent = `${toFa(STATE.members.length)} عضو`;
+      if (!box) return;
+      box.innerHTML = STATE.members.map((m, i) => `
+        <button type="button" onclick="selectLoginMember(${i})" class="w-full flex items-center justify-between p-2 rounded-xl bg-slate-50 hover:bg-[#E9F9C4] border border-slate-100 text-xs font-bold text-right">
+          <div class="flex items-center gap-2"><span class="w-6 h-6 rounded-lg bg-[#102A28] text-white flex items-center justify-center text-[10px]">${toFa(i + 1)}</span><span>${m.name}</span></div>
+          <span class="text-[10px] text-slate-400">انتخاب</span>
+        </button>`).join('');
+    }
+    function selectLoginMember(i) {
+      const m = STATE.members[i]; if (!m) return;
+      document.getElementById('login-user').value = m.name;
+      document.getElementById('login-pass').focus();
+    }
+    function switchLoginTab(tab) {
+      const isBoard = tab === 'board';
+      document.getElementById('login-panel-members').classList.toggle('hidden', isBoard);
+      document.getElementById('login-panel-board').classList.toggle('hidden', !isBoard);
+      document.getElementById('login-tab-member').className = `py-2 rounded-lg text-xs font-extrabold ${!isBoard ? 'bg-[#102A28] text-[#C8F169]' : 'text-slate-600'}`;
+      document.getElementById('login-tab-board').className = `py-2 rounded-lg text-xs font-extrabold ${isBoard ? 'bg-[#102A28] text-[#C8F169]' : 'text-slate-600'}`;
+      document.getElementById('login-user').value = isBoard ? 'ceo' : '';
+    }
+    function selectBoardRole(role) {
+      document.getElementById('login-user').value = role;
+      document.getElementById('login-pass').focus();
+    }
+    function handleLogin() {
+      const u = normalizeDigits(document.getElementById('login-user').value.trim());
+      const p = normalizeDigits(document.getElementById('login-pass').value.trim());
+      const err = document.getElementById('login-error');
+      err.classList.add('hidden');
+      if (u === 'ceo' && p === (STATE.boardPasswords.ceo || '1234')) STATE.currentUser = { role: 'ceo', name: 'مدیرعامل' };
+      else if (u === 'accountant' && p === (STATE.boardPasswords.accountant || '1234')) STATE.currentUser = { role: 'accountant', name: 'حسابدار' };
+      else if (u === 'board' && p === (STATE.boardPasswords.board || '1234')) STATE.currentUser = { role: 'board', name: 'عضو هیئت مدیره' };
+      else {
+        const mem = STATE.members.find(m => m.name === u || `member${m.id}` === u);
+        if (mem && p === normalizeDigits(mem.pass || '1234')) STATE.currentUser = { role: 'member', name: mem.name, id: mem.id, score: mem.score || 100 };
+        else { err.textContent = 'نام کاربری یا رمز عبور اشتباه است (پیش‌فرض: 1234)'; err.classList.remove('hidden'); return; }
+      }
+      document.getElementById('view-login').classList.add('hidden');
+      document.getElementById('view-app').classList.remove('hidden');
+      applyHeaderAndPermissions();
+      switchTab('dashboard');
+      renderAll();
+      generateTrackingCode();
+      initDefaultReceiptDate();
+      updateFeasibility();
+    }
+    function logout() {
+      STATE.currentUser = null;
+      document.getElementById('view-app').classList.add('hidden');
+      document.getElementById('view-login').classList.remove('hidden');
+    }
+    function applyHeaderAndPermissions() {
+      const u = STATE.currentUser;
+      document.getElementById('hdr-user-name').textContent = u.name;
+      const roleLabels = { ceo: 'مدیرعامل', accountant: 'حسابدار', board: 'هیئت مدیره', member: 'عضو' };
+      document.getElementById('hdr-user-role').textContent = roleLabels[u.role] || 'عضو';
+      document.getElementById('nav-lottery').classList.toggle('hidden', !hasPerm('lottery'));
+      document.getElementById('nav-feasibility').classList.toggle('hidden', !hasPerm('feasibility'));
+      document.getElementById('nav-settings').classList.toggle('hidden', !isBoardUser());
+      document.getElementById('doc-target-wrap').classList.toggle('hidden', !isBoardUser());
+      document.getElementById('rec-member-wrap').classList.toggle('hidden', !isBoardUser());
+      document.getElementById('settings-card-permissions').classList.toggle('hidden', u.role !== 'ceo');
+      document.getElementById('settings-card-announcements').classList.toggle('hidden', !hasPerm('announcements'));
+      document.getElementById('settings-card-reset').classList.toggle('hidden', u.role !== 'ceo');
+    }
+    function switchTab(tab) {
+      if (tab === 'settings' && !isBoardUser()) return;
+      ['dashboard','transparency','receipts','lottery','documents','feasibility','settings'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`nav-${t}`).classList.toggle('active', t === tab);
+      });
+      if (tab === 'receipts' && isBoardUser()) {
+        document.getElementById('rec-member-select').innerHTML = STATE.members.map(m => `<option value="${m.name}">${m.name} (${toFa(m.shares)} سهم)</option>`).join('');
+      }
+      if (tab === 'documents') {
+        if (isBoardUser()) document.getElementById('doc-target-select').innerHTML = '<option value="all">همه اعضا</option>' + STATE.members.map(m => `<option value="${m.name}">${m.name}</option>`).join('');
+        renderBylawsPdf();
+      }
+      if (tab === 'settings') {
+        renderSettingsMembers();
+        if (STATE.currentUser.role === 'ceo') renderPermissionsMatrix();
+        if (hasPerm('announcements')) {
+          document.getElementById('ann-target-select').innerHTML = '<option value="all">همه اعضا (عمومی)</option>' + STATE.members.map(m => `<option value="${m.name}">${m.name}</option>`).join('');
+          renderAnnouncementsList();
+        }
+      }
+      if (tab === 'feasibility') updateFeasibility();
+    }
+    function populateMonthSelect() {
+      const sel = document.getElementById('hdr-month-select');
+      if (!sel || sel.options.length === 240) return;
+      sel.innerHTML = Array.from({length: 240}, (_, i) => `<option value="${i+1}" class="text-slate-900">ماه ${toFa(i+1)} — ${getMonthLabel(i+1).text}</option>`).join('');
+    }
+    function changeMonth(delta) {
+      STATE.selectedMonth = Math.max(1, Math.min(240, STATE.selectedMonth + delta));
+      const m = getMonthLabel(STATE.selectedMonth);
+      document.getElementById('hdr-month-label').textContent = m.text;
+      document.getElementById('hdr-month-select').value = String(STATE.selectedMonth);
+      document.getElementById('kpi-monthly-fee').textContent = `${toFa(getMembershipFeeForYear(m.year))} تومان`;
+    }
+    function selectMonth(v) { STATE.selectedMonth = Number(v) || 1; changeMonth(0); }
+    function toggleEligibilityExplain() { document.getElementById('member-eligibility-explain').classList.toggle('hidden'); }
+    function renderAll() {
+      populateMonthSelect(); changeMonth(0);
+      const totalShares = STATE.members.reduce((s, m) => s + (Number(m.shares) || 0), 0);
+      document.getElementById('kpi-total-shares').textContent = `${toFa(totalShares)} سهم`;
+      document.getElementById('kpi-members-count').textContent = `${toFa(STATE.members.length)} عضو فعال`;
+      renderDashboardAnnouncement();
+      renderReceipts();
+      renderDocuments();
+      renderBylawsPdf();
+      renderLotteryResults();
+      renderSettingsMembers();
+      const approved = STATE.receipts.filter(r => String(r.status).includes('تأیید')).reduce((s, r) => s + Number(r.amount || 0), 0);
+      document.getElementById('tr-approved-receipts').textContent = `${toFa(approved)} تومان`;
+      document.getElementById('tr-current-balance').textContent = `${toFa(21250000 + approved)} تومان`;
+    }
+    function renderDashboardAnnouncement() {
+      const card = document.getElementById('dashboard-announcement-card');
+      const active = (STATE.currentUser && STATE.currentUser.role === 'member' && STATE.announcements[STATE.currentUser.name]) || STATE.announcements.all;
+      if (!active || !active.text) return card.classList.add('hidden');
+      card.classList.remove('hidden');
+      document.getElementById('announcement-scope-badge').textContent = 'اطلاعیه صندوق';
+      document.getElementById('announcement-text').textContent = active.text;
+      document.getElementById('announcement-meta').textContent = `${active.sender || 'هیئت مدیره'} • ${active.date || ''}`;
+    }
+    function saveAnnouncement() {
+      const target = document.getElementById('ann-target-select').value || 'all';
+      const text = document.getElementById('ann-message-input').value.trim();
+      if (!text) return;
+      STATE.announcements[target] = { text, sender: STATE.currentUser.name, date: getMonthLabel(STATE.selectedMonth).text };
+      document.getElementById('ann-message-input').value = '';
+      saveState(); renderAnnouncementsList(); renderDashboardAnnouncement();
+      if (supabaseClient) supabaseClient.from('announcements').upsert({ target_key: target, message_text: text, sender: STATE.currentUser.name, ann_date: getMonthLabel(STATE.selectedMonth).text });
+    }
+    function renderAnnouncementsList() {
+      const box = document.getElementById('ann-active-list');
+      box.innerHTML = Object.entries(STATE.announcements).map(([k, a]) => `<div class="p-2 bg-white rounded-xl border text-[11px]"><b>${k === 'all' ? 'همه' : k}:</b> ${a.text}</div>`).join('');
+    }
+    function generateTrackingCode() { document.getElementById('rec-code').value = 'KH-' + Math.floor(1000 + Math.random() * 9000); }
+    function getTodayJalali() { return { year: 1405, month: 10, day: 5 }; }
+    function initDefaultReceiptDate() { document.getElementById('rec-jalali-date').value = '1405/10/05'; document.getElementById('rec-day').value = '5'; }
+    function openJalaliPicker(prefix) {
+      jalaliPickerTarget = prefix;
+      const ys = document.getElementById('jp-year'), ms = document.getElementById('jp-month');
+      if (!ys.options.length) {
+        ys.innerHTML = Array.from({length: 21}, (_, i) => `<option value="${1405+i}">${toFa(1405+i)}</option>`).join('');
+        ms.innerHTML = MONTH_NAMES.map((mn, i) => `<option value="${i+1}">${mn}</option>`).join('');
+      }
+      renderJalaliCalendarGrid();
+      document.getElementById('jalali-picker-modal').classList.remove('hidden');
+    }
+    function closeJalaliPicker() { document.getElementById('jalali-picker-modal').classList.add('hidden'); }
+    function renderJalaliCalendarGrid() {
+      const y = Number(document.getElementById('jp-year').value || 1405), m = Number(document.getElementById('jp-month').value || 1);
+      const max = m <= 6 ? 31 : (m <= 11 ? 30 : 29);
+      document.getElementById('jp-days-grid').innerHTML = Array.from({length: max}, (_, i) => `<button type="button" onclick="pickJalaliDay(${y},${m},${i+1})" class="py-1.5 rounded-lg bg-slate-50 hover:bg-[#E9F9C4] font-bold">${toFa(i+1)}</button>`).join('');
+    }
+    function pickJalaliDay(y, m, d) {
+      document.getElementById(`${jalaliPickerTarget}-jalali-date`).value = `${y}/${String(m).padStart(2,'0')}/${String(d).padStart(2,'0')}`;
+      document.getElementById(`${jalaliPickerTarget}-day`).value = String(d);
+      closeJalaliPicker();
+    }
+    function selectJalaliToday() { const t = getTodayJalali(); pickJalaliDay(t.year, t.month, t.day); }
+
+    async function submitReceipt() {
+      const code = document.getElementById('rec-code').value;
+      const amount = Number(document.getElementById('rec-amount').value || 0);
+      const jalaliDate = document.getElementById('rec-jalali-date').value || '1405/10/05';
+      const day = Number(document.getElementById('rec-day').value || 5);
+      const type = document.getElementById('rec-type').value;
+      if (!amount) return;
+      const sender = isBoardUser() ? (document.getElementById('rec-member-select').value || STATE.currentUser.name) : STATE.currentUser.name;
+      const rec = { code, amount, day, jalaliDate, score: calcScoreForDay(day), type, sender, date: jalaliDate, status: '✓✓ تحویل داده شد', reason: '' };
+      STATE.receipts.unshift(rec);
+      saveState(); renderReceipts(); generateTrackingCode();
+      document.getElementById('rec-amount').value = '';
+      if (supabaseClient) {
+        await supabaseClient.from('receipts').insert([{
+          tracking_code: code, member_name: sender, registered_by: STATE.currentUser.name,
+          fund_month: STATE.selectedMonth, month_title: getMonthLabel(STATE.selectedMonth).text,
+          payment_type: type, amount, pay_day: day, pay_date_jalali: jalaliDate, score: rec.score, status: rec.status
+        }]);
+      }
+    }
+    function renderReceipts() {
+      const box = document.getElementById('receipts-list');
+      if (!STATE.receipts.length) return box.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">هنوز فیشی ثبت نشده است.</p>';
+      box.innerHTML = STATE.receipts.map((r, i) => `
+        <div class="card p-3 text-xs space-y-1">
+          <div class="flex justify-between"><b>${r.sender} • ${r.code}</b><span class="font-black text-emerald-700">${toFa(r.amount)} ت</span></div>
+          <div class="text-[10px] text-slate-500">${r.type} • ${r.jalaliDate} • امتیاز ${toFa(r.score)}</div>
+          <div class="flex justify-between items-center text-[10px]">
+            <span>${r.status}</span>
+            ${hasPerm('approve') ? `<button type="button" onclick="approveReceipt(${i})" class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">تأیید</button>` : ''}
+          </div>
+        </div>`).join('');
+    }
+    function approveReceipt(i) {
+      if (!STATE.receipts[i]) return;
+      STATE.receipts[i].status = '✓✓ دیده‌شد / تأیید شد';
+      saveState(); renderAll();
+      if (supabaseClient && STATE.receipts[i].id) {
+        supabaseClient.from('receipts').update({ status: '✓✓ دیده‌شد / تأیید شد' }).eq('id', STATE.receipts[i].id);
+      }
+    }
+    function renderBylawsPdf() {
+      const b = STATE.bylawsPdf;
+      document.getElementById('bylaws-pdf-display').innerHTML = b && b.fileData
+        ? `<div class="flex justify-between items-center"><b>${b.title}</b><a href="${b.fileData}" download="${b.fileName}" class="px-3 py-1 rounded-xl bg-indigo-600 text-white font-bold">دانلود</a></div>`
+        : '<div class="text-slate-500 text-center py-2">هنوز فایل PDF اساسنامه بارگذاری نشده است.</div>';
+      document.getElementById('bylaws-board-controls').classList.toggle('hidden', !isBoardUser());
+    }
+    function saveBylawsPdf() {
+      const title = document.getElementById('bylaws-title-input').value.trim() || 'اساسنامه صندوق کوهیار';
+      const fi = document.getElementById('bylaws-file-input');
+      if (fi.files && fi.files[0]) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          STATE.bylawsPdf = { title, fileName: fi.files[0].name, fileData: reader.result, updatedAt: getMonthLabel(STATE.selectedMonth).text, updatedBy: STATE.currentUser.name };
+          saveState(); renderBylawsPdf();
+        };
+        reader.readAsDataURL(fi.files[0]);
+      }
+    }
+    function deleteBylawsPdf() { STATE.bylawsPdf = { title: '', fileName: '', fileData: '' }; saveState(); renderBylawsPdf(); }
+    async function submitDocument() {
+      const title = document.getElementById('doc-title').value.trim() || 'مدرک جدید';
+      const target = isBoardUser() ? (document.getElementById('doc-target-select').value || 'all') : 'هیئت مدیره';
+      const doc = { title, target, sender: STATE.currentUser.name, date: getMonthLabel(STATE.selectedMonth).text, status: '✓✓ تحویل داده شد' };
+      STATE.documents.unshift(doc);
+      document.getElementById('doc-title').value = '';
+      saveState(); renderDocuments();
+      if (supabaseClient) await supabaseClient.from('documents').insert([{ title, target, sender: doc.sender, doc_date: doc.date, status: doc.status }]);
+    }
+    function renderDocuments() {
+      const box = document.getElementById('documents-list');
+      if (!STATE.documents.length) return box.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">هنوز مدرکی ارسال نشده است.</p>';
+      box.innerHTML = STATE.documents.map(d => `<div class="card p-3 text-xs flex justify-between"><div><b>${d.title}</b><div class="text-[10px] text-slate-500">از: ${d.sender} • به: ${d.target}</div></div><span class="text-[10px] font-bold text-emerald-700">${d.status}</span></div>`).join('');
+    }
+    function runLottery() {
+      if (!hasPerm('lottery')) return;
+      const pool = [...STATE.members].map(m => ({ ...m, weight: Math.max(1, Number(m.score) || 1) }));
+      const ordered = [];
+      while (pool.length) {
+        const totalW = pool.reduce((s, p) => s + p.weight, 0);
+        let r = Math.random() * totalW, idx = 0;
+        for (let i = 0; i < pool.length; i++) { r -= pool[i].weight; if (r <= 0) { idx = i; break; } }
+        ordered.push(pool.splice(idx, 1)[0]);
+      }
+      let curMonth = 28, rem = 8;
+      STATE.lotteryResults = ordered.map((m, i) => {
+        if (m.shares > rem) { curMonth++; rem = 8; }
+        rem -= m.shares;
+        return { rank: i + 1, name: m.name, shares: m.shares, score: m.score || 100, monthIndex: curMonth, monthLabel: getMonthLabel(curMonth).text };
+      });
+      saveState(); renderLotteryResults();
+    }
+    function clearLottery() { STATE.lotteryResults = []; saveState(); renderLotteryResults(); }
+    function renderLotteryResults() {
+      const box = document.getElementById('lottery-results-list');
+      if (!STATE.lotteryResults.length) return box.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">هنوز قرعه‌کشی انجام نشده است.</p>';
+      box.innerHTML = STATE.lotteryResults.map(r => `<div class="card p-3 flex justify-between text-xs"><b>${toFa(r.rank)}. ${r.name}</b><span class="text-emerald-700 font-bold">${r.monthLabel}</span></div>`).join('');
+    }
+    function downloadLotteryImage() { alert('برای ذخیره تصویر، ابتدا قرعه‌کشی را اجرا کنید.'); }
+    function runFeasibilityModel(bankRatePct, feeRatePct, defaultRatePct, maxShares) {
+      let cash = 0, nominal = 250000, cumNominal = 0;
+      const years = {};
+      for (let m = 1; m <= 240; m++) {
+        const year = m <= 3 ? 1405 : 1406 + Math.floor((m - 4) / 12);
+        if (m === 4 || (m > 4 && (m - 4) % 12 === 0)) nominal = Math.round(nominal * (year <= 1409 ? 1.22 : (year <= 1414 ? 1.14 : (year <= 1418 ? 1.05 : 1))));
+        cumNominal += nominal;
+        cash = (cash + 104 * nominal) * (1 + bankRatePct / 100);
+        if (!years[year]) years[year] = { year, shares: 0, endCash: 0, endAssets: 0, nav: 0 };
+        years[year].endCash = cash;
+        years[year].endAssets = cash;
+        years[year].nav = cash / 104;
+      }
+      return { years: Object.values(years), totalShareLoans: 0 };
+    }
+    function resetFeasibilityInputs() {
+      document.getElementById('inp-bankRate').value = 2.6;
+      document.getElementById('inp-feeRate').value = 4;
+      document.getElementById('inp-defaultRate').value = 0;
+      document.getElementById('inp-maxShares').value = 8;
+      updateFeasibility();
+    }
+    function updateFeasibility() {
+      const br = Number(document.getElementById('inp-bankRate').value);
+      const fr = Number(document.getElementById('inp-feeRate').value);
+      const dr = Number(document.getElementById('inp-defaultRate').value);
+      const ms = Number(document.getElementById('inp-maxShares').value);
+      document.getElementById('lbl-bankRate').textContent = `${String(br).replace('.', '٫')}٪`;
+      document.getElementById('lbl-feeRate').textContent = `${toFa(fr)}٪`;
+      document.getElementById('lbl-defaultRate').textContent = `${toFa(dr)}٪`;
+      document.getElementById('lbl-maxShares').textContent = `${toFa(ms)} سهم`;
+      const res = runFeasibilityModel(br, fr, dr, ms);
+      const end = res.years[res.years.length - 1];
+      document.getElementById('feas-kpis').innerHTML = `
+        <div class="card p-3"><div class="text-[10px] text-slate-500">کل دارایی ۱۴۲۵</div><div class="text-sm font-black">${fmtShortToman(end.endAssets)}</div></div>
+        <div class="card p-3"><div class="text-[10px] text-slate-500">ارزش هر سهم</div><div class="text-sm font-black text-emerald-700">${fmtShortToman(end.nav)}</div></div>`;
+      document.getElementById('feas-year-tbody').innerHTML = res.years.map(y => `<tr class="border-b"><td class="p-1">${toFa(y.year)}</td><td class="p-1">-</td><td class="p-1">${fmtShortToman(y.endCash).replace(' تومان','')}</td><td class="p-1">${fmtShortToman(y.endAssets).replace(' تومان','')}</td><td class="p-1">${fmtShortToman(y.nav).replace(' تومان','')}</td></tr>`).join('');
+    }
+    function renderPermissionsMatrix() {
+      document.getElementById('permissions-matrix').innerHTML = '<div class="text-slate-600">دسترسی پیش‌فرض مدیرعامل، حسابدار و هیئت مدیره فعال است.</div>';
+    }
+    function renderSettingsMembers() {
+      const box = document.getElementById('settings-members-list');
+      document.getElementById('settings-members-count').textContent = `${toFa(STATE.members.length)} عضو`;
+      box.innerHTML = STATE.members.map((m, i) => `<div class="flex justify-between p-2 rounded-xl bg-slate-50 border text-xs"><div><b>${m.name}</b><div class="text-[10px] text-slate-500">${toFa(m.shares)} سهم</div></div><button type="button" onclick="deleteMember(${i})" class="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">حذف</button></div>`).join('');
+    }
+    async function addMember() {
+      const name = document.getElementById('new-mem-name').value.trim();
+      const shares = Number(document.getElementById('new-mem-shares').value || 4);
+      const score = Number(document.getElementById('new-mem-score').value || 100);
+      const pass = document.getElementById('new-mem-pass').value.trim() || '1234';
+      if (!name) return;
+      STATE.members.push({ id: Date.now(), name, shares, score, pass });
+      document.getElementById('new-mem-name').value = '';
+      saveState(); renderAll(); renderLoginMembers();
+      if (supabaseClient) await supabaseClient.from('members').insert([{ name, shares, score, pass }]);
+    }
+    function deleteMember(i) {
+      STATE.members.splice(i, 1); saveState(); renderAll(); renderLoginMembers();
+    }
+    function resetAppData() { localStorage.removeItem('kouhyar_state_v3'); location.reload(); }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      loadState();
+      renderLoginMembers();
+      await loadFromSupabase();
+      renderLoginMembers();
+      if (STATE.currentUser) renderAll();
+    });
+  </script>
+</body>
+</html>
