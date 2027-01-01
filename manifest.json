@@ -1,25 +1,17 @@
 {
   "name": "صندوق قرض‌الحسنه خانوادگی کوهیار",
   "short_name": "صندوق کوهیار",
-  "description": "وب‌اپلیکیشن مدیریت صندوق قرض‌الحسنه خانوادگی کوهیار - ترازنامه ۲۰ ساله",
+  "description": "مدیریت ۲۰ ساله، ترازنامه، قرعه‌کشی وزن‌دار، ثبت فیش و همگام‌سازی اکسل صندوق خانوادگی کوهیار",
   "start_url": "./index.html",
-  "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "lang": "fa",
-  "dir": "rtl",
   "background_color": "#F1F5F4",
   "theme_color": "#102A28",
+  "dir": "rtl",
+  "lang": "fa",
   "icons": [
     {
-      "src": "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23102A28'/%3E%3Cpath d='M96 368L224 160L304 288L352 224L416 368H96Z' fill='%23C8F169'/%3E%3Cpath d='M224 160L260 220L224 205L190 224L224 160Z' fill='%23FFFFFF'/%3E%3C/svg%3E",
-      "sizes": "192x192",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23102A28'/%3E%3Cpath d='M96 368L224 160L304 288L352 224L416 368H96Z' fill='%23C8F169'/%3E%3Cpath d='M224 160L260 220L224 205L190 224L224 160Z' fill='%23FFFFFF'/%3E%3C/svg%3E",
-      "sizes": "512x512",
+      "src": "./icon.svg",
+      "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
